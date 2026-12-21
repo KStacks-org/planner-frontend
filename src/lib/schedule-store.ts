@@ -20,6 +20,7 @@ interface ScheduleState {
   removeTab: (tabId: string) => void;
   renameTab: (tabId: string, newName: string) => void;
   setActiveTab: (tabId: string) => void;
+  replaceTabs: (tabs: ScheduleTab[]) => void;
 
   // Course Actions (Apply to the ACTIVE tab)
   addCourse: (course: Course) => void;
@@ -32,12 +33,15 @@ interface ScheduleState {
   syncActiveTabCourses: () => Promise<void>;
 }
 
+// Tab ids double as cloud schedule ids, so even the first tab gets a UUID
+const initialTabId = crypto.randomUUID();
+
 export const useScheduleStore = create<ScheduleState>()(
   persist(
     (set, get) => ({
       // Initial State (Default tab)
-      tabs: [{ id: "default", name: "Schedule 1", courses: [] }],
-      activeTabId: "default",
+      tabs: [{ id: initialTabId, name: "Schedule 1", courses: [] }],
+      activeTabId: initialTabId,
 
       // --- Tab Management ---
       addTab: (name) => {
@@ -78,6 +82,23 @@ export const useScheduleStore = create<ScheduleState>()(
       },
 
       setActiveTab: (tabId) => set({ activeTabId: tabId }),
+
+      // Used by cloud sync to swap in a whole set of tabs
+      replaceTabs: (tabs) => {
+        if (tabs.length === 0) {
+          // Never leave the planner without a tab
+          const newId = crypto.randomUUID();
+          set({
+            tabs: [{ id: newId, name: "Schedule 1", courses: [] }],
+            activeTabId: newId,
+          });
+          return;
+        }
+
+        const { activeTabId } = get();
+        const stillExists = tabs.some((t) => t.id === activeTabId);
+        set({ tabs, activeTabId: stillExists ? activeTabId : tabs[0].id });
+      },
 
       // --- Course Management (Targets Active Tab) ---
       addCourse: (course) => {
@@ -157,16 +178,18 @@ export const useScheduleStore = create<ScheduleState>()(
 
           const freshByCrn = new Map(fresh.map((c) => [String(c.crn), c]));
 
-          const merged = tab.courses.map((oldCourse) => {
-            const crn = String((oldCourse as any).crn ?? "");
-            return freshByCrn.get(crn) ?? oldCourse;
-          });
-
-          set({
-            tabs: tabs.map((t) =>
-              t.id === activeTabId ? { ...t, courses: merged } : t,
-            ),
-          });
+          // Merge into the latest tabs, not the snapshot from before the
+          // requests, so tabs pulled by cloud sync meanwhile are kept
+          set((state) => ({
+            tabs: state.tabs.map((t) => {
+              if (t.id !== activeTabId) return t;
+              const merged = t.courses.map((oldCourse) => {
+                const crn = String((oldCourse as any).crn ?? "");
+                return freshByCrn.get(crn) ?? oldCourse;
+              });
+              return { ...t, courses: merged };
+            }),
+          }));
         } catch (e) {
           console.error("syncActiveTabCourses failed:", e);
         }
@@ -177,13 +200,37 @@ export const useScheduleStore = create<ScheduleState>()(
       storage: createJSONStorage(() => localStorage),
 
       // --- MIGRATION LOGIC ---
-      version: 1,
+      version: 2,
       migrate: (persistedState: any, version) => {
         if (version === 0) {
-          const oldCourses = persistedState.selectedCourses || [];
+          const oldCourses = persistedState?.selectedCourses || [];
+          const newId = crypto.randomUUID();
           return {
-            tabs: [{ id: "default", name: "Schedule 1", courses: oldCourses }],
-            activeTabId: "default",
+            tabs: [{ id: newId, name: "Schedule 1", courses: oldCourses }],
+            activeTabId: newId,
+          };
+        }
+        if (version === 1) {
+          // Replace the shared "default" id so it cannot clash across devices
+          const newId = crypto.randomUUID();
+          const tabs: ScheduleTab[] = (persistedState?.tabs || []).map(
+            (t: ScheduleTab) => (t.id === "default" ? { ...t, id: newId } : t),
+          );
+          if (tabs.length === 0) {
+            return {
+              tabs: [{ id: newId, name: "Schedule 1", courses: [] }],
+              activeTabId: newId,
+            };
+          }
+          const activeTabId =
+            persistedState.activeTabId === "default"
+              ? newId
+              : persistedState.activeTabId;
+          return {
+            tabs,
+            activeTabId: tabs.some((t) => t.id === activeTabId)
+              ? activeTabId
+              : tabs[0].id,
           };
         }
         return persistedState as ScheduleState;

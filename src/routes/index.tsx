@@ -47,6 +47,7 @@ import { useTheme } from "@/components/providers/ThemeProvider";
 import { Course, SearchParams } from "@/types";
 import { useUiStore } from "@/lib/ui-store";
 import { GeneratorPanel } from "@/components/generator/GeneratorPanel";
+import { ShareScheduleButton } from "@/components/planner/ShareScheduleButton";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({
@@ -296,6 +297,9 @@ function PlannerView() {
                         : "Download as PNG"}
                     </TooltipContent>
                   </Tooltip>
+                  {activeTab && (
+                    <ShareScheduleButton key={activeTab.id} tab={activeTab} />
+                  )}
                 </div>
 
                 <div className="flex gap-2">

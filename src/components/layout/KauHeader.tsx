@@ -10,6 +10,7 @@ import {
 import { Button } from "../ui/button";
 import { Moon, Sun, Calendar, Sparkles } from "lucide-react";
 import { RamadanToggle } from "./RamadanToggle";
+import { UserMenu } from "@/components/auth/UserMenu";
 import { cn } from "@/lib/utils";
 
 function ModeToggle() {
@@ -136,6 +137,7 @@ export function KauHeader() {
 
       <nav className="flex items-center gap-2">
         <MobileViewSwitch />
+        <UserMenu />
         <ModeToggle />
         <div className="hidden md:block">
           <RamadanToggle />
