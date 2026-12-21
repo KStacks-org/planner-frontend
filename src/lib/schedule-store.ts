@@ -20,6 +20,7 @@ interface ScheduleState {
   removeTab: (tabId: string) => void;
   renameTab: (tabId: string, newName: string) => void;
   setActiveTab: (tabId: string) => void;
+  replaceTabs: (tabs: ScheduleTab[], activeTabId?: string) => void;
 
   // Course Actions (Apply to the ACTIVE tab)
   addCourse: (course: Course) => void;
@@ -34,10 +35,12 @@ interface ScheduleState {
 
 export const useScheduleStore = create<ScheduleState>()(
   persist(
-    (set, get) => ({
+    (set, get) => {
+      const firstTabId = crypto.randomUUID();
+      return {
       // Initial State (Default tab)
-      tabs: [{ id: "default", name: "Schedule 1", courses: [] }],
-      activeTabId: "default",
+      tabs: [{ id: firstTabId, name: "Schedule 1", courses: [] }],
+      activeTabId: firstTabId,
 
       // --- Tab Management ---
       addTab: (name) => {
@@ -78,6 +81,26 @@ export const useScheduleStore = create<ScheduleState>()(
       },
 
       setActiveTab: (tabId) => set({ activeTabId: tabId }),
+
+      replaceTabs: (tabs, activeTabId) => {
+        if (tabs.length === 0) {
+          const id = crypto.randomUUID();
+          set({
+            tabs: [{ id, name: "Schedule 1", courses: [] }],
+            activeTabId: id,
+          });
+          return;
+        }
+        set((state) => ({
+          tabs,
+          activeTabId:
+            activeTabId && tabs.some((t) => t.id === activeTabId)
+              ? activeTabId
+              : tabs.some((t) => t.id === state.activeTabId)
+                ? state.activeTabId
+                : tabs[0].id,
+        }));
+      },
 
       // --- Course Management (Targets Active Tab) ---
       addCourse: (course) => {
@@ -171,20 +194,42 @@ export const useScheduleStore = create<ScheduleState>()(
           console.error("syncActiveTabCourses failed:", e);
         }
       },
-    }),
+    };
+    },
     {
       name: "kplanner-schedule-storage",
       storage: createJSONStorage(() => localStorage),
 
       // --- MIGRATION LOGIC ---
-      version: 1,
+      version: 2,
       migrate: (persistedState: any, version) => {
         if (version === 0) {
-          const oldCourses = persistedState.selectedCourses || [];
+          const oldCourses = persistedState?.selectedCourses || [];
+          const id = crypto.randomUUID();
           return {
-            tabs: [{ id: "default", name: "Schedule 1", courses: oldCourses }],
-            activeTabId: "default",
+            tabs: [{ id, name: "Schedule 1", courses: oldCourses }],
+            activeTabId: id,
           };
+        }
+        if (version === 1) {
+          const state = persistedState as ScheduleState;
+          const oldTabs = state.tabs || [];
+          const tabs = oldTabs.map((tab) =>
+            tab.id === "default" ? { ...tab, id: crypto.randomUUID() } : tab,
+          );
+          const defaultIndex = oldTabs.findIndex((t) => t.id === "default");
+          const activeTabId =
+            state.activeTabId === "default"
+              ? tabs[defaultIndex]?.id ?? tabs[0]?.id ?? crypto.randomUUID()
+              : state.activeTabId;
+          if (tabs.length === 0) {
+            const id = crypto.randomUUID();
+            return {
+              tabs: [{ id, name: "Schedule 1", courses: [] }],
+              activeTabId: id,
+            };
+          }
+          return { tabs, activeTabId };
         }
         return persistedState as ScheduleState;
       },
