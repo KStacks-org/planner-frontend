@@ -114,6 +114,7 @@ export function useLogout() {
 		} catch (e) {
 			console.error("Error signing out: ", e);
 		}
-		queryClient.removeQueries({ queryKey: AUTH_QUERY_KEY });
+		// Publish null so mounted observers see the signed-out state.
+		queryClient.setQueryData(AUTH_QUERY_KEY, null);
 	};
 }

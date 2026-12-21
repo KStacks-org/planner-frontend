@@ -1,6 +1,6 @@
 import { Loader2, LogIn, LogOut, Cloud, CloudOff, RefreshCw } from "lucide-react";
 import { useAuth, startLogin, useLogout } from "@/lib/auth";
-import { useCloudStore } from "@/lib/cloud-sync";
+import { useCloudStore, retrySync } from "@/lib/cloud-sync";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -51,6 +51,7 @@ export function UserMenu() {
 				variant="outline"
 				size="sm"
 				className="h-8 gap-1.5"
+				aria-label="Sign in"
 				onClick={() => startLogin()}
 			>
 				<LogIn className="h-3.5 w-3.5" />
@@ -71,7 +72,12 @@ export function UserMenu() {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<Button variant="ghost" size="sm" className="h-8 gap-2 px-1.5">
+				<Button
+					variant="ghost"
+					size="sm"
+					className="h-8 gap-2 px-1.5"
+					aria-label="Open account menu"
+				>
 					<span
 						className={cn(
 							"h-6 w-6 rounded-full bg-primary/15 text-primary text-[11px] font-bold",
@@ -103,7 +109,13 @@ export function UserMenu() {
 					)}
 					{statusText}
 				</DropdownMenuItem>
-				<DropdownMenuSeparator />
+		<DropdownMenuSeparator />
+				{status === "error" && (
+					<DropdownMenuItem className="gap-2" onClick={() => retrySync()}>
+						<RefreshCw className="h-3.5 w-3.5" />
+						Retry sync
+					</DropdownMenuItem>
+				)}
 				<DropdownMenuItem
 					className="gap-2 text-destructive focus:text-destructive"
 					onClick={() => {

@@ -257,4 +257,42 @@ describe("cloud sync", () => {
 		expect(docs.get(tabId)?.shareToken).toBeNull();
 		expect(useCloudStore.getState().docs[tabId].shareToken).toBeNull();
 	});
+
+	it("propagates a deletion made offline after a reload instead of restoring it", async () => {
+		const keepId = crypto.randomUUID();
+		const dropId = crypto.randomUUID();
+		useScheduleStore.getState().replaceTabs([
+			tab(keepId, "Keep", [course(1)]),
+			tab(dropId, "Drop", [course(2)]),
+		]);
+		await startSync(USER);
+		expect(docs.has(dropId)).toBe(true);
+
+		// Simulate deleting locally and reloading before the debounce flush runs.
+		stopSync();
+		useScheduleStore.getState().replaceTabs([tab(keepId, "Keep", [course(1)])]);
+
+		await startSync(USER);
+		expect(docs.has(dropId)).toBe(false);
+		expect(useScheduleStore.getState().tabs.map((t) => t.id)).toEqual([keepId]);
+	});
+
+	it("does not upload the previous account's tabs after an account switch", async () => {
+		const tabId = crypto.randomUUID();
+		useScheduleStore.getState().replaceTabs([tab(tabId, "First user", [course(1)])]);
+		await startSync(USER);
+		expect(docs.has(tabId)).toBe(true);
+
+		const otherUser = "33333333-3333-3333-3333-333333333333";
+		const firstUserDocName = docs.get(tabId)?.name;
+		stopSync();
+		// The mock server does not scope by user; start the new account empty.
+		docs.clear();
+		await startSync(otherUser);
+		expect(firstUserDocName).toBe("First user");
+		expect(useScheduleStore.getState().tabs.some((t) => t.name === "First user")).toBe(false);
+		expect(Object.keys(useScheduleStore.getState().tabs).length).toBeGreaterThan(0);
+		expect(docs.size).toBe(0);
+		expect(Object.keys(useCloudStore.getState().docs)).toHaveLength(0);
+	});
 });

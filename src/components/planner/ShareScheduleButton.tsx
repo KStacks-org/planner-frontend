@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { startLogin, useAuth } from "@/lib/auth";
@@ -26,6 +26,14 @@ export function ShareScheduleButton({ tab }: { tab: ScheduleTab }) {
 	const [loading, setLoading] = useState(false);
 	const [url, setUrl] = useState<string | null>(null);
 	const [copied, setCopied] = useState(false);
+
+	useEffect(() => {
+		// The parent also keys this component by tab.id; this guards state if reused.
+		setOpen(false);
+		setUrl(null);
+		setLoading(false);
+		setCopied(false);
+	}, [tab.id]);
 
 	const handleOpen = async () => {
 		if (!user) {

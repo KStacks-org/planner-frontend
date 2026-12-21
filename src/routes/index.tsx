@@ -297,7 +297,9 @@ function PlannerView() {
                         : "Download as PNG"}
                     </TooltipContent>
                   </Tooltip>
-                  {activeTab && <ShareScheduleButton tab={activeTab} />}
+                  {activeTab && (
+                    <ShareScheduleButton key={activeTab.id} tab={activeTab} />
+                  )}
                 </div>
 
                 <div className="flex gap-2">

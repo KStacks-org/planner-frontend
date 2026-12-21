@@ -180,16 +180,18 @@ export const useScheduleStore = create<ScheduleState>()(
 
           const freshByCrn = new Map(fresh.map((c) => [String(c.crn), c]));
 
-          const merged = tab.courses.map((oldCourse) => {
-            const crn = String((oldCourse as any).crn ?? "");
-            return freshByCrn.get(crn) ?? oldCourse;
-          });
-
-          set({
-            tabs: tabs.map((t) =>
-              t.id === activeTabId ? { ...t, courses: merged } : t,
-            ),
-          });
+          // Apply refresh results to the current store, not a captured tab array,
+          // so tabs added by concurrent cloud sync are preserved.
+          set((state) => ({
+            tabs: state.tabs.map((current) => {
+              if (current.id !== activeTabId) return current;
+              const mergedCourses = current.courses.map((oldCourse) => {
+                const crn = String((oldCourse as any).crn ?? "");
+                return freshByCrn.get(crn) ?? oldCourse;
+              });
+              return { ...current, courses: mergedCourses };
+            }),
+          }));
         } catch (e) {
           console.error("syncActiveTabCourses failed:", e);
         }
