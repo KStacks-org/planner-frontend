@@ -1,154 +1,170 @@
-import { useEffect, useState } from "react";
-import { Check, Copy, Loader2, Share2 } from "lucide-react";
-import { toast } from "sonner";
+import { useState } from "react";
 import { startLogin, useAuth } from "@/lib/auth";
 import {
-	createShareLink,
-	revokeShareLink,
-	useCloudStore,
+  createShareLink,
+  revokeShareLink,
+  useCloudStore,
 } from "@/lib/cloud-sync";
 import type { ScheduleTab } from "@/lib/schedule-store";
-import { Button } from "@/components/ui/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Check, Copy, Loader2, Share2 } from "lucide-react";
+import { toast } from "sonner";
 
-export function ShareScheduleButton({ tab }: { tab: ScheduleTab }) {
-	const { data: user } = useAuth();
-	const storedUrl = useCloudStore((s) => s.docs[tab.id]?.shareUrl ?? null);
-	const [open, setOpen] = useState(false);
-	const [loading, setLoading] = useState(false);
-	const [url, setUrl] = useState<string | null>(null);
-	const [copied, setCopied] = useState(false);
+interface ShareScheduleButtonProps {
+  tab: ScheduleTab;
+}
 
-	useEffect(() => {
-		// The parent also keys this component by tab.id; this guards state if reused.
-		setOpen(false);
-		setUrl(null);
-		setLoading(false);
-		setCopied(false);
-	}, [tab.id]);
+// Keyed by tab id in the planner, so local state resets when the tab changes
+export function ShareScheduleButton({ tab }: ShareScheduleButtonProps) {
+  const { data: user } = useAuth();
+  // createShareLink/revokeShareLink keep this up to date
+  const shareUrl = useCloudStore((s) => s.docs[tab.id]?.shareUrl ?? null);
 
-	const handleOpen = async () => {
-		if (!user) {
-			toast.info("Sign in to share a schedule");
-			startLogin();
-			return;
-		}
-		setOpen(true);
-		setCopied(false);
-		if (storedUrl) {
-			setUrl(storedUrl);
-			return;
-		}
-		setLoading(true);
-		try {
-			const share = await createShareLink(tab);
-			setUrl(share.url);
-		} catch (e) {
-			toast.error("Could not create a share link", {
-				description: e instanceof Error ? e.message : undefined,
-			});
-			setOpen(false);
-		} finally {
-			setLoading(false);
-		}
-	};
+  const [open, setOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-	const handleCopy = async () => {
-		if (!url) return;
-		try {
-			await navigator.clipboard.writeText(url);
-			setCopied(true);
-			toast.success("Link copied");
-		} catch {
-			toast.error("Copy failed. Select the link and copy it manually.");
-		}
-	};
+  const handleOpen = async () => {
+    if (!user) {
+      toast.info("Sign in to share a schedule");
+      startLogin();
+      return;
+    }
 
-	const handleRevoke = async () => {
-		setLoading(true);
-		try {
-			await revokeShareLink(tab.id);
-			setUrl(null);
-			toast.success("Sharing stopped");
-			setOpen(false);
-		} catch (e) {
-			toast.error("Could not stop sharing", {
-				description: e instanceof Error ? e.message : undefined,
-			});
-		} finally {
-			setLoading(false);
-		}
-	};
+    setOpen(true);
+    setCopied(false);
+    if (shareUrl) return;
 
-	return (
-		<>
-			<Button
-				variant="outline"
-				size="icon"
-				className="h-8 w-8"
-				onClick={() => void handleOpen()}
-				title="Share schedule"
-				aria-label="Share schedule"
-			>
-				<Share2 className="h-4 w-4" />
-			</Button>
+    setIsLoading(true);
+    try {
+      await createShareLink(tab);
+    } catch (error) {
+      console.error("Failed to create share link:", error);
+      toast.error("Could not create a share link", {
+        description: error instanceof Error ? error.message : undefined,
+      });
+      setOpen(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-			<Dialog open={open} onOpenChange={setOpen}>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle>Share "{tab.name}"</DialogTitle>
-						<DialogDescription>
-							Anyone with this link can view the schedule. They cannot edit it.
-							You can stop sharing at any time.
-						</DialogDescription>
-					</DialogHeader>
+  const handleCopy = async () => {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      toast.success("Link copied");
+    } catch {
+      toast.error("Copy failed", {
+        description: "Select the link and copy it manually.",
+      });
+    }
+  };
 
-					{loading && !url ? (
-						<div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
-							<Loader2 className="h-4 w-4 animate-spin" />
-							Creating link...
-						</div>
-					) : url ? (
-						<div className="flex gap-2">
-							<Input readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
-							<Button
-								variant="outline"
-								size="icon"
-								onClick={() => void handleCopy()}
-								aria-label="Copy link"
-							>
-								{copied ? (
-									<Check className="h-4 w-4 text-primary" />
-								) : (
-									<Copy className="h-4 w-4" />
-								)}
-							</Button>
-						</div>
-					) : null}
+  const handleRevoke = async () => {
+    setIsLoading(true);
+    try {
+      await revokeShareLink(tab.id);
+      toast.success(`Stopped sharing "${tab.name}"`);
+      setOpen(false);
+    } catch (error) {
+      console.error("Failed to revoke share link:", error);
+      toast.error("Could not stop sharing", {
+        description: error instanceof Error ? error.message : undefined,
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-					<DialogFooter className="gap-2 sm:gap-0">
-						{url && (
-							<Button
-								variant="outline"
-								className="text-destructive"
-								disabled={loading}
-								onClick={() => void handleRevoke()}
-							>
-								Stop sharing
-							</Button>
-						)}
-						<Button onClick={() => setOpen(false)}>Done</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
-		</>
-	);
+  return (
+    <>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-8 w-8"
+            onClick={handleOpen}
+            aria-label="Share schedule"
+          >
+            <Share2 className="h-4 w-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          {user ? "Share schedule" : "Sign in to share"}
+        </TooltipContent>
+      </Tooltip>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Share &ldquo;{tab.name}&rdquo;</DialogTitle>
+            <DialogDescription>
+              Anyone with this link can view the schedule, but not edit it. You
+              can stop sharing at any time.
+            </DialogDescription>
+          </DialogHeader>
+
+          {shareUrl ? (
+            <div className="flex gap-2">
+              <Input
+                readOnly
+                value={shareUrl}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={handleCopy}
+                aria-label="Copy link"
+              >
+                {copied ? (
+                  <Check className="h-4 w-4 text-primary" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
+              </Button>
+            </div>
+          ) : (
+            isLoading && (
+              <div className="flex items-center gap-2 py-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Creating link…
+              </div>
+            )
+          )}
+
+          <DialogFooter>
+            {shareUrl && (
+              <Button
+                variant="outline"
+                className="text-destructive hover:text-destructive"
+                disabled={isLoading}
+                onClick={handleRevoke}
+              >
+                Stop sharing
+              </Button>
+            )}
+            <Button onClick={() => setOpen(false)}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 }

@@ -11,7 +11,6 @@ import { Button } from "../ui/button";
 import { Moon, Sun, Calendar, Sparkles } from "lucide-react";
 import { RamadanToggle } from "./RamadanToggle";
 import { UserMenu } from "@/components/auth/UserMenu";
-import { SyncPromptDialog } from "@/components/auth/SyncPromptDialog";
 import { cn } from "@/lib/utils";
 
 function ModeToggle() {
@@ -108,7 +107,6 @@ export function KauHeader() {
   const setView = useUiStore((s) => s.setView);
 
   return (
-    <>
     <header className="bg-background border-b border-border h-14 px-3 md:px-6 flex justify-between items-center sticky top-0 z-50 shrink-0">
       {/* Logo */}
       <div
@@ -146,7 +144,5 @@ export function KauHeader() {
         </div>
       </nav>
     </header>
-    <SyncPromptDialog />
-    </>
   );
 }

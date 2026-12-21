@@ -20,7 +20,7 @@ interface ScheduleState {
   removeTab: (tabId: string) => void;
   renameTab: (tabId: string, newName: string) => void;
   setActiveTab: (tabId: string) => void;
-  replaceTabs: (tabs: ScheduleTab[], activeTabId?: string) => void;
+  replaceTabs: (tabs: ScheduleTab[]) => void;
 
   // Course Actions (Apply to the ACTIVE tab)
   addCourse: (course: Course) => void;
@@ -33,14 +33,15 @@ interface ScheduleState {
   syncActiveTabCourses: () => Promise<void>;
 }
 
+// Tab ids double as cloud schedule ids, so even the first tab gets a UUID
+const initialTabId = crypto.randomUUID();
+
 export const useScheduleStore = create<ScheduleState>()(
   persist(
-    (set, get) => {
-      const firstTabId = crypto.randomUUID();
-      return {
+    (set, get) => ({
       // Initial State (Default tab)
-      tabs: [{ id: firstTabId, name: "Schedule 1", courses: [] }],
-      activeTabId: firstTabId,
+      tabs: [{ id: initialTabId, name: "Schedule 1", courses: [] }],
+      activeTabId: initialTabId,
 
       // --- Tab Management ---
       addTab: (name) => {
@@ -82,24 +83,21 @@ export const useScheduleStore = create<ScheduleState>()(
 
       setActiveTab: (tabId) => set({ activeTabId: tabId }),
 
-      replaceTabs: (tabs, activeTabId) => {
+      // Used by cloud sync to swap in a whole set of tabs
+      replaceTabs: (tabs) => {
         if (tabs.length === 0) {
-          const id = crypto.randomUUID();
+          // Never leave the planner without a tab
+          const newId = crypto.randomUUID();
           set({
-            tabs: [{ id, name: "Schedule 1", courses: [] }],
-            activeTabId: id,
+            tabs: [{ id: newId, name: "Schedule 1", courses: [] }],
+            activeTabId: newId,
           });
           return;
         }
-        set((state) => ({
-          tabs,
-          activeTabId:
-            activeTabId && tabs.some((t) => t.id === activeTabId)
-              ? activeTabId
-              : tabs.some((t) => t.id === state.activeTabId)
-                ? state.activeTabId
-                : tabs[0].id,
-        }));
+
+        const { activeTabId } = get();
+        const stillExists = tabs.some((t) => t.id === activeTabId);
+        set({ tabs, activeTabId: stillExists ? activeTabId : tabs[0].id });
       },
 
       // --- Course Management (Targets Active Tab) ---
@@ -180,24 +178,23 @@ export const useScheduleStore = create<ScheduleState>()(
 
           const freshByCrn = new Map(fresh.map((c) => [String(c.crn), c]));
 
-          // Apply refresh results to the current store, not a captured tab array,
-          // so tabs added by concurrent cloud sync are preserved.
+          // Merge into the latest tabs, not the snapshot from before the
+          // requests, so tabs pulled by cloud sync meanwhile are kept
           set((state) => ({
-            tabs: state.tabs.map((current) => {
-              if (current.id !== activeTabId) return current;
-              const mergedCourses = current.courses.map((oldCourse) => {
+            tabs: state.tabs.map((t) => {
+              if (t.id !== activeTabId) return t;
+              const merged = t.courses.map((oldCourse) => {
                 const crn = String((oldCourse as any).crn ?? "");
                 return freshByCrn.get(crn) ?? oldCourse;
               });
-              return { ...current, courses: mergedCourses };
+              return { ...t, courses: merged };
             }),
           }));
         } catch (e) {
           console.error("syncActiveTabCourses failed:", e);
         }
       },
-    };
-    },
+    }),
     {
       name: "kplanner-schedule-storage",
       storage: createJSONStorage(() => localStorage),
@@ -207,31 +204,34 @@ export const useScheduleStore = create<ScheduleState>()(
       migrate: (persistedState: any, version) => {
         if (version === 0) {
           const oldCourses = persistedState?.selectedCourses || [];
-          const id = crypto.randomUUID();
+          const newId = crypto.randomUUID();
           return {
-            tabs: [{ id, name: "Schedule 1", courses: oldCourses }],
-            activeTabId: id,
+            tabs: [{ id: newId, name: "Schedule 1", courses: oldCourses }],
+            activeTabId: newId,
           };
         }
         if (version === 1) {
-          const state = persistedState as ScheduleState;
-          const oldTabs = state.tabs || [];
-          const tabs = oldTabs.map((tab) =>
-            tab.id === "default" ? { ...tab, id: crypto.randomUUID() } : tab,
+          // Replace the shared "default" id so it cannot clash across devices
+          const newId = crypto.randomUUID();
+          const tabs: ScheduleTab[] = (persistedState?.tabs || []).map(
+            (t: ScheduleTab) => (t.id === "default" ? { ...t, id: newId } : t),
           );
-          const defaultIndex = oldTabs.findIndex((t) => t.id === "default");
-          const activeTabId =
-            state.activeTabId === "default"
-              ? tabs[defaultIndex]?.id ?? tabs[0]?.id ?? crypto.randomUUID()
-              : state.activeTabId;
           if (tabs.length === 0) {
-            const id = crypto.randomUUID();
             return {
-              tabs: [{ id, name: "Schedule 1", courses: [] }],
-              activeTabId: id,
+              tabs: [{ id: newId, name: "Schedule 1", courses: [] }],
+              activeTabId: newId,
             };
           }
-          return { tabs, activeTabId };
+          const activeTabId =
+            persistedState.activeTabId === "default"
+              ? newId
+              : persistedState.activeTabId;
+          return {
+            tabs,
+            activeTabId: tabs.some((t) => t.id === activeTabId)
+              ? activeTabId
+              : tabs[0].id,
+          };
         }
         return persistedState as ScheduleState;
       },
