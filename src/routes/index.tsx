@@ -608,7 +608,7 @@ function PlannerView() {
           left: 0,
           top: 0,
           width: "1500px",
-          height: "1200px",
+          minHeight: "1200px",
           zIndex: -50,
           visibility: "visible",
         }}
@@ -622,8 +622,8 @@ function PlannerView() {
             {stats.courseCount} Courses &middot; {stats.totalCredits} Credits
           </p>
         </div>
-        <div className="flex-1 border overflow-hidden shadow-sm">
-          <DesktopSchedule />
+        <div className="flex-1 flex flex-col border shadow-sm">
+          <DesktopSchedule expanded />
         </div>
       </div>
 
