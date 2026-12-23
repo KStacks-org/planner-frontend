@@ -6,9 +6,11 @@ import { searchCourses } from "../lib/api";
 import { KauHeader } from "@/components/layout/KauHeader";
 import { ScheduleCalendar } from "@/components/planner/ScheduleCalendar";
 import { DesktopSchedule } from "@/components/planner/DesktopSchedule";
+import { TimeGridSchedule } from "@/components/planner/TimeGridSchedule";
 import { PlannerCourseCard } from "@/components/planner/PlannerCourseCard";
 import { SearchForm } from "@/components/search/SearchForm";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +27,8 @@ import {
   GraduationCap,
   Clock,
   Sparkles,
+  LayoutGrid,
+  CalendarDays,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -45,7 +49,7 @@ import { useScheduleStore } from "@/lib/schedule-store";
 import { parseTimeRange } from "@/lib/schedule-utils";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { Course, SearchParams } from "@/types";
-import { useUiStore } from "@/lib/ui-store";
+import { useUiStore, type ScheduleView } from "@/lib/ui-store";
 import { GeneratorPanel } from "@/components/generator/GeneratorPanel";
 import { toast } from "sonner";
 
@@ -71,6 +75,8 @@ function RootPage() {
 
 function PlannerView() {
   const setView = useUiStore((s) => s.setView);
+  const scheduleView = useUiStore((s) => s.scheduleView);
+  const setScheduleView = useUiStore((s) => s.setScheduleView);
   const {
     tabs,
     activeTabId,
@@ -272,6 +278,45 @@ function PlannerView() {
                   <h1 className="text-xl md:text-2xl font-bold tracking-tight">
                     My Schedule
                   </h1>
+                  {/* Desktop only: mobile always shows the agenda. Tooltips override
+                      data-state, so the active item is styled via aria-checked. */}
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    value={scheduleView}
+                    // Radix emits "" when the active item is clicked again.
+                    onValueChange={(v) =>
+                      v && setScheduleView(v as ScheduleView)
+                    }
+                    aria-label="Schedule layout"
+                    className="hidden md:flex"
+                  >
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <ToggleGroupItem
+                          value="cards"
+                          aria-label="Card view"
+                          className="h-8 w-8 aria-checked:bg-muted"
+                        >
+                          <LayoutGrid className="h-4 w-4" />
+                        </ToggleGroupItem>
+                      </TooltipTrigger>
+                      <TooltipContent>Card view</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <ToggleGroupItem
+                          value="calendar"
+                          aria-label="Calendar view"
+                          className="h-8 w-8 aria-checked:bg-muted"
+                        >
+                          <CalendarDays className="h-4 w-4" />
+                        </ToggleGroupItem>
+                      </TooltipTrigger>
+                      <TooltipContent>Calendar view</TooltipContent>
+                    </Tooltip>
+                  </ToggleGroup>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button
@@ -623,7 +668,11 @@ function PlannerView() {
           </p>
         </div>
         <div className="flex-1 flex flex-col border shadow-sm">
-          <DesktopSchedule expanded />
+          {scheduleView === "calendar" ? (
+            <TimeGridSchedule expanded />
+          ) : (
+            <DesktopSchedule expanded />
+          )}
         </div>
       </div>
 
