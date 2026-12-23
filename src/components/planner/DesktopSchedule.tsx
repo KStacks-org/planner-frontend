@@ -23,7 +23,12 @@ import {
 } from "@/lib/use-schedule-data";
 import type { Course, Schedule } from "@/types";
 
-export function DesktopSchedule() {
+interface DesktopScheduleProps {
+  /** Grow to fit all content instead of scrolling (used for image export). */
+  expanded?: boolean;
+}
+
+export function DesktopSchedule({ expanded = false }: DesktopScheduleProps) {
   const selectedCourses = useScheduleStore((s) => s.getActiveCourses());
   const setView = useUiStore((s) => s.setView);
   const { isRamadanMode } = useRamadanTime();
@@ -36,7 +41,12 @@ export function DesktopSchedule() {
 
   if (selectedCourses.length === 0) {
     return (
-      <div className="h-full w-full border border-dashed border-muted-foreground/25 bg-muted/10 flex flex-col items-center justify-center text-center p-8">
+      <div
+        className={cn(
+          "h-full w-full border border-dashed border-muted-foreground/25 bg-muted/10 flex flex-col items-center justify-center text-center p-8",
+          expanded && "h-auto flex-1",
+        )}
+      >
         <div className="bg-background p-4 mb-4 shadow-sm border border-border">
           <CalendarIcon className="h-8 w-8 text-muted-foreground/50" />
         </div>
@@ -61,7 +71,12 @@ export function DesktopSchedule() {
 
   return (
     <>
-      <div className="h-full flex flex-col bg-background border border-border w-full shadow-sm overflow-hidden mb-12">
+      <div
+        className={cn(
+          "h-full flex flex-col bg-background border border-border w-full shadow-sm overflow-hidden mb-12",
+          expanded && "h-auto flex-1 overflow-visible mb-0",
+        )}
+      >
         {/* HEADER ROW */}
         <div className="flex border-b border-border bg-muted/20 shrink-0 z-10 min-h-14">
           <div className="w-12 border-r border-border flex items-center justify-center">
@@ -96,12 +111,23 @@ export function DesktopSchedule() {
         </div>
 
         {/* COLUMNS BODY */}
-        <div className="flex-1 flex bg-muted/5 overflow-auto">
+        <div
+          className={cn(
+            "flex-1 flex bg-muted/5 overflow-auto",
+            expanded && "overflow-visible",
+          )}
+        >
           <div className="w-12 border-r border-border shrink-0 bg-background/50" />
 
           <div className="flex-1 grid grid-cols-5 divide-x divide-border">
             {scheduleByDay.map((dayEvents, i) => (
-              <div key={i} className="flex flex-col gap-3 p-3 h-full">
+              <div
+                key={i}
+                className={cn(
+                  "flex flex-col gap-3 p-3 h-full",
+                  expanded && "h-auto",
+                )}
+              >
                 {dayEvents.map((event, idx) => {
                   const hue = getCourseHue(
                     event.course.courseCode,
