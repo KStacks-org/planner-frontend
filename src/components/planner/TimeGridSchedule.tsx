@@ -269,6 +269,22 @@ export function TimeGridSchedule({ expanded = false }: TimeGridScheduleProps) {
             </div>
           )}
 
+          {/* Gap above the first hour. A separate row, so event offsets stay
+              relative to the top of the time grid. */}
+          <div
+            aria-hidden
+            className="grid h-3 bg-muted/5"
+            style={gridStyle}
+          >
+            <div className="border-r border-b border-border/60 border-r-border bg-background/50" />
+            {days.map((_, i) => (
+              <div
+                key={i}
+                className="border-r border-b border-border/60 border-r-border last:border-r-0"
+              />
+            ))}
+          </div>
+
           {/* TIME GRID */}
           <div className="grid bg-muted/5" style={gridStyle}>
             <div className="border-r border-border bg-background/50">
