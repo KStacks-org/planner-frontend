@@ -27,6 +27,8 @@ import {
   GraduationCap,
   Clock,
   Sparkles,
+  LayoutGrid,
+  CalendarDays,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -276,7 +278,8 @@ function PlannerView() {
                   <h1 className="text-xl md:text-2xl font-bold tracking-tight">
                     My Schedule
                   </h1>
-                  {/* Desktop only: mobile always shows the agenda. */}
+                  {/* Desktop only: mobile always shows the agenda. Tooltips override
+                      data-state, so the active item is styled via aria-checked. */}
                   <ToggleGroup
                     type="single"
                     variant="outline"
@@ -289,12 +292,30 @@ function PlannerView() {
                     aria-label="Schedule layout"
                     className="hidden md:flex"
                   >
-                    <ToggleGroupItem value="cards" className="h-8 text-xs">
-                      Cards
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="calendar" className="h-8 text-xs">
-                      Calendar
-                    </ToggleGroupItem>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <ToggleGroupItem
+                          value="cards"
+                          aria-label="Card view"
+                          className="h-8 w-8 aria-checked:bg-muted"
+                        >
+                          <LayoutGrid className="h-4 w-4" />
+                        </ToggleGroupItem>
+                      </TooltipTrigger>
+                      <TooltipContent>Card view</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <ToggleGroupItem
+                          value="calendar"
+                          aria-label="Calendar view"
+                          className="h-8 w-8 aria-checked:bg-muted"
+                        >
+                          <CalendarDays className="h-4 w-4" />
+                        </ToggleGroupItem>
+                      </TooltipTrigger>
+                      <TooltipContent>Calendar view</TooltipContent>
+                    </Tooltip>
                   </ToggleGroup>
                   <Tooltip>
                     <TooltipTrigger asChild>

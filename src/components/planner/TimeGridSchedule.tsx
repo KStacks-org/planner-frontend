@@ -169,31 +169,34 @@ export function TimeGridSchedule({ expanded = false }: TimeGridScheduleProps) {
         onClick={() => setSelectedEvent(event)}
         title={`${code} (${event.course.section}) ${event.course.title}\n${event.schedule.time}\n${room}`}
         style={{ ...style, "--course-hue": hue } as React.CSSProperties}
-        // Opaque base so grid lines don't show through the tinted card.
-        className={cn("bg-background text-left cursor-pointer", className)}
+        // The padding insets the card without moving its time position.
+        className={cn("group p-0.5 text-left cursor-pointer", className)}
       >
-        <span
-          className={cn(
-            "flex flex-col h-full w-full min-w-0 overflow-hidden px-1.5 py-0.5 border shadow-sm transition-colors leading-3",
-            "bg-[hsla(var(--course-hue),85%,60%,0.12)] hover:bg-[hsla(var(--course-hue),85%,60%,0.18)]",
-            "border-[hsla(var(--course-hue),70%,45%,0.3)] dark:border-[hsla(var(--course-hue),70%,60%,0.3)]",
-            "text-[hsl(var(--course-hue),80%,35%)] dark:text-[hsl(var(--course-hue),85%,80%)]",
-          )}
-        >
-          <span className="flex justify-between gap-1 min-w-0">
-            <span className="font-bold text-[11px] truncate">{code}</span>
-            <span className="font-bold text-[10px] shrink-0">
-              {event.course.section}
+        {/* Opaque base so grid lines don't show through the tinted card. */}
+        <span className="block h-full w-full bg-background">
+          <span
+            className={cn(
+              "flex flex-col h-full w-full min-w-0 overflow-hidden px-2 py-1 border shadow-sm transition-colors leading-3",
+              "bg-[hsla(var(--course-hue),85%,60%,0.12)] group-hover:bg-[hsla(var(--course-hue),85%,60%,0.18)]",
+              "border-[hsla(var(--course-hue),70%,45%,0.3)] dark:border-[hsla(var(--course-hue),70%,60%,0.3)]",
+              "text-[hsl(var(--course-hue),80%,35%)] dark:text-[hsl(var(--course-hue),85%,80%)]",
+            )}
+          >
+            <span className="flex justify-between gap-1 min-w-0">
+              <span className="font-bold text-[11px] truncate">{code}</span>
+              <span className="font-bold text-[10px] shrink-0">
+                {event.course.section}
+              </span>
             </span>
-          </span>
-          <span className="text-[10px] opacity-80 truncate" dir="auto">
-            {event.course.title}
-          </span>
-          <span className="text-[10px] font-semibold opacity-90 truncate">
-            {event.schedule.time}
-          </span>
-          <span className="text-[10px] opacity-80 truncate" dir="auto">
-            {room}
+            <span className="text-[10px] opacity-80 truncate" dir="auto">
+              {event.course.title}
+            </span>
+            <span className="text-[10px] font-semibold opacity-90 truncate">
+              {event.schedule.time}
+            </span>
+            <span className="text-[10px] opacity-80 truncate" dir="auto">
+              {room}
+            </span>
           </span>
         </span>
       </button>
@@ -222,7 +225,7 @@ export function TimeGridSchedule({ expanded = false }: TimeGridScheduleProps) {
               expanded && "static",
             )}
           >
-            <div className="grid bg-muted/20 min-h-14" style={gridStyle}>
+            <div className="grid bg-muted/20 min-h-16" style={gridStyle}>
               <div className="border-r border-border flex items-center justify-center">
                 {isRamadanMode && (
                   <Moon className="h-5 w-5 text-amber-500 fill-amber-500/20" />
@@ -231,13 +234,13 @@ export function TimeGridSchedule({ expanded = false }: TimeGridScheduleProps) {
               {DAYS_HEADER.slice(0, 5).map((day, dayIndex) => (
                 <div
                   key={day}
-                  className="flex flex-col items-center justify-center py-2 min-w-0 border-r border-border last:border-r-0"
+                  className="flex flex-col items-center justify-center px-2 py-3 min-w-0 border-r border-border last:border-r-0"
                 >
                   <span className="font-bold text-sm text-foreground uppercase tracking-wider leading-none">
                     {day}
                   </span>
                   {days[dayIndex].events.length > 0 && (
-                    <span className="text-[10px] text-muted-foreground font-medium mt-1 text-center">
+                    <span className="text-[10px] text-muted-foreground font-medium mt-1.5 text-center">
                       {getDayTimeRange(days[dayIndex].events)}
                     </span>
                   )}
@@ -258,7 +261,7 @@ export function TimeGridSchedule({ expanded = false }: TimeGridScheduleProps) {
               {days.map((d, i) => (
                 <div
                   key={i}
-                  className="flex flex-col gap-1 p-1 min-w-0 border-r border-border last:border-r-0"
+                  className="flex flex-col gap-1 p-1.5 min-w-0 border-r border-border last:border-r-0"
                 >
                   {d.untimed.map((event) => renderEvent(event, "w-full"))}
                 </div>
@@ -273,7 +276,7 @@ export function TimeGridSchedule({ expanded = false }: TimeGridScheduleProps) {
                 <div
                   key={hour}
                   style={{ height: pxPerHour }}
-                  className="border-b border-border/60 px-1 pt-1 text-right text-[10px] font-medium text-muted-foreground whitespace-nowrap"
+                  className="border-b border-border/60 px-2 pt-1.5 text-right text-[10px] font-medium text-muted-foreground whitespace-nowrap"
                 >
                   {formatMinutesToTime(hour).replace(":00", "")}
                 </div>
@@ -292,14 +295,17 @@ export function TimeGridSchedule({ expanded = false }: TimeGridScheduleProps) {
                     className="border-b border-border/60"
                   />
                 ))}
-                {d.events.map((event) =>
-                  renderEvent(event, "absolute px-px hover:z-[5]", {
-                    top: toPx(event.startVal - rangeStart),
-                    height: toPx(event.endVal - event.startVal),
-                    left: `${(event.lane / event.laneCount) * 100}%`,
-                    width: `${100 / event.laneCount}%`,
-                  }),
-                )}
+                {/* Insets lanes from the column edges. */}
+                <div className="absolute inset-y-0 inset-x-1">
+                  {d.events.map((event) =>
+                    renderEvent(event, "absolute hover:z-[5]", {
+                      top: toPx(event.startVal - rangeStart),
+                      height: toPx(event.endVal - event.startVal),
+                      left: `${(event.lane / event.laneCount) * 100}%`,
+                      width: `${100 / event.laneCount}%`,
+                    }),
+                  )}
+                </div>
               </div>
             ))}
           </div>
