@@ -1,7 +1,7 @@
 import { SearchParams, SearchResponse } from "@/types";
 import axios from "axios";
 
-const BASE_URL = import.meta.env.VITE_BASE_URL || "https://api.kauindex.com";
+const BASE_URL = import.meta.env.VITE_BASE_URL || "https://api-index.kstacks.org";
 
 export const searchCourses = async (
   params: SearchParams,
