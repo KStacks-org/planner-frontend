@@ -9,7 +9,7 @@ pnpm install
 pnpm dev
 ```
 
-Set `VITE_BASE_URL` in `.env` to point at the KAUIndex api (defaults to `https://api.kauindex.com`).
+Set `VITE_BASE_URL` in `.env` to point at the KAUIndex api (defaults to `https://api-index.kstacks.org`).
 
 ### Building for production
 
