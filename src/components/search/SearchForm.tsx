@@ -73,6 +73,9 @@ export function SearchForm({
   const [sectionFilter, setSectionFilter] = useState(
     initialValues?.section || "",
   );
+  const [creditsFilter, setCreditsFilter] = useState(
+    initialValues?.credits || "",
+  );
   const [genderFilter, setGenderFilter] = useState(initialValues?.gender || "");
   const [branchFilter, setBranchFilter] = useState(initialValues?.branch || "");
 
@@ -94,6 +97,7 @@ export function SearchForm({
       startTime: startTimeFilter || undefined,
       endTime: endTimeFilter || undefined,
       section: sectionFilter || undefined,
+      credits: creditsFilter.trim() || undefined,
       gender: genderFilter === "all" ? undefined : genderFilter || undefined,
       branch: branchFilter === "all" ? undefined : branchFilter || undefined,
       page: 1,
@@ -114,6 +118,7 @@ export function SearchForm({
     setStartTimeFilter("");
     setEndTimeFilter("");
     setSectionFilter("");
+    setCreditsFilter("");
     setGenderFilter("");
     setBranchFilter("");
   };
@@ -256,6 +261,22 @@ export function SearchForm({
           placeholder="e.g., AB"
           value={sectionFilter}
           onChange={(e) => setSectionFilter(e.target.value)}
+        />
+      </div>
+
+      {/* Credits */}
+      <div className="space-y-1.5">
+        <Label className="text-xs font-medium text-muted-foreground">
+          Credits
+        </Label>
+        <Input
+          type="number"
+          min={0}
+          inputMode="numeric"
+          className="h-9 bg-background"
+          placeholder="e.g. 3"
+          value={creditsFilter}
+          onChange={(e) => setCreditsFilter(e.target.value)}
         />
       </div>
     </>
