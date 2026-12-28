@@ -97,7 +97,9 @@ export function SearchForm({
       startTime: startTimeFilter || undefined,
       endTime: endTimeFilter || undefined,
       section: sectionFilter || undefined,
-      credits: creditsFilter.trim() || undefined,
+      credits: /^\d+$/.test(creditsFilter.trim())
+        ? creditsFilter.trim()
+        : undefined,
       gender: genderFilter === "all" ? undefined : genderFilter || undefined,
       branch: branchFilter === "all" ? undefined : branchFilter || undefined,
       page: 1,
