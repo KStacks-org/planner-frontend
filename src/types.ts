@@ -32,6 +32,7 @@ export interface SearchParams {
 	crn?: string;
 	section?: string;
 	credits?: string;
+	location?: string;
 	branch?: string;
 	gender?: string;
 }
